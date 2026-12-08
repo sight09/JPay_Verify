@@ -1,0 +1,452 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  VENDOR
+  ADMIN
+}
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum PaymentMode {
+  SIMULATION
+  REAL_TEST_INTEGRATION
+}
+
+enum PaymentStatus {
+  CREATED
+  AWAITING_PAYMENT
+  PAYMENT_PENDING
+  AUTHORIZATION_REQUIRED
+  AUTHORIZED
+  PROCESSING
+  PAID
+  PARTIAL
+  DECLINED
+  FAILED
+  EXPIRED
+  NOT_CONFIRMED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum VerificationOutcome {
+  CONFIRMED
+  NOT_CONFIRMED
+  REJECTED_AMOUNT_MISMATCH
+  REJECTED_CURRENCY_MISMATCH
+  REJECTED_VENDOR_MISMATCH
+  REJECTED_ALREADY_CONSUMED
+  REJECTED_EXPIRED
+  REJECTED_NOT_COMPLETED
+  REJECTED_UNOWNED_RESOURCE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole @default(STUDENT)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  studentProfile        StudentProfile?
+  vendors               Vendor[]
+  studentOrders         Order[]                @relation("StudentOrders")
+  authorizationSessions AuthorizationSession[]
+  auditLogs             AuditLog[]
+
+  @@index([role])
+  @@index([email])
+}
+
+model StudentProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  studentIdNumber String   @unique
+  department      String
+  campus          String   @default("Jimma University Main Campus")
+  phoneNumber     String?
+  defaultWalletId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultWallet WalletAddress? @relation(fields: [defaultWalletId], references: [id])
+
+  @@index([studentIdNumber])
+}
+
+model Vendor {
+  id              String       @id @default(cuid())
+  ownerId         String
+  businessName    String
+  category        String
+  campusLocation  String
+  description     String?
+  status          VendorStatus @default(PENDING)
+  settlementLabel String       @default("Campus Verified Merchant")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  owner               User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  wallets             VendorWallet[]
+  orders              Order[]
+  incomingPayments    IncomingPayment[]
+  products            VendorProduct[]
+  verificationLogs    VerificationLog[]
+  verificationAttempts VerificationAttempt[]
+
+  @@index([status])
+  @@index([ownerId])
+}
+
+model VendorProduct {
+  id          String   @id @default(cuid())
+  vendorId    String
+  name        String
+  description String?
+  priceMinor  BigInt
+  assetCode   String   @default("ETB")
+  assetScale  Int      @default(2)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+}
+
+model WalletAddress {
+  id               String   @id @default(cuid())
+  paymentPointer   String   @unique
+  walletAddressUrl String   @unique
+  providerName     String
+  assetCode        String
+  assetScale       Int
+  authServerUrl    String
+  resourceServerUrl String
+  publicName       String?
+  isSimulated      Boolean  @default(false)
+  simulatedBalanceMinor BigInt @default(0)
+  lastDiscoveredAt DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  vendorWallets         VendorWallet[]
+  studentProfiles       StudentProfile[]
+  incomingPayments      IncomingPayment[]
+  quotes                Quote[]
+  outgoingPayments      OutgoingPayment[]
+  authorizationSessions AuthorizationSession[]
+
+  @@index([walletAddressUrl])
+}
+
+model VendorWallet {
+  id              String   @id @default(cuid())
+  vendorId        String
+  walletAddressId String
+  isPrimary       Boolean  @default(true)
+  isVerified      Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vendor        Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  walletAddress WalletAddress @relation(fields: [walletAddressId], references: [id], onDelete: Restrict)
+
+  @@unique([vendorId, walletAddressId])
+  @@index([vendorId])
+}
+
+model Order {
+  id               String        @id @default(cuid())
+  orderReference   String        @unique
+  vendorId         String
+  studentUserId    String?
+  title            String
+  description      String?
+  displayAmountMinor BigInt
+  displayCurrency  String        @default("ETB")
+  displayScale     Int           @default(2)
+  settlementAmountMinor BigInt
+  settlementAssetCode String     @default("USD")
+  settlementAssetScale Int       @default(2)
+  status           PaymentStatus @default(CREATED)
+  paymentMode      PaymentMode   @default(SIMULATION)
+  expiresAt        DateTime
+  paidAt           DateTime?
+  consumedIncomingPaymentId String? @unique
+  metadata         Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  vendor               Vendor                @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  studentUser          User?                 @relation("StudentOrders", fields: [studentUserId], references: [id], onDelete: SetNull)
+  paymentRequests      PaymentRequest[]
+  incomingPayments     IncomingPayment[]
+  quotes               Quote[]
+  outgoingPayments     OutgoingPayment[]
+  authorizationSessions AuthorizationSession[]
+  verificationAttempts VerificationAttempt[]
+  verificationLogs     VerificationLog[]
+
+  @@index([vendorId, status])
+  @@index([studentUserId])
+  @@index([orderReference])
+  @@index([status, expiresAt])
+}
+
+model PaymentRequest {
+  id          String   @id @default(cuid())
+  orderId     String
+  token       String   @unique
+  qrPayload   String
+  paymentUrl  String
+  expiresAt   DateTime
+  isActive    Boolean  @default(true)
+  scanCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([orderId])
+}
+
+model IncomingPayment {
+  id                   String   @id @default(cuid())
+  orderId              String
+  vendorId             String
+  walletAddressId      String
+  openPaymentsResourceId String @unique
+  resourceServerUrl    String
+  incomingAmountMinor  BigInt
+  receivedAmountMinor  BigInt   @default(0)
+  assetCode            String
+  assetScale           Int
+  completed            Boolean  @default(false)
+  expiresAt            DateTime?
+  externalRef          String?
+  accessTokenEncrypted String?
+  rawResource          Json?
+  consumedByOrderId    String?  @unique
+  lastCheckedAt        DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor        Vendor        @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  walletAddress WalletAddress @relation(fields: [walletAddressId], references: [id], onDelete: Restrict)
+  quotes        Quote[]
+  verificationAttempts VerificationAttempt[]
+
+  @@index([orderId])
+  @@index([vendorId])
+  @@index([openPaymentsResourceId])
+}
+
+model Quote {
+  id                   String   @id @default(cuid())
+  orderId              String
+  incomingPaymentId    String
+  senderWalletId       String
+  openPaymentsQuoteId  String   @unique
+  debitAmountMinor     BigInt
+  debitAssetCode       String
+  debitAssetScale      Int
+  receiveAmountMinor   BigInt
+  receiveAssetCode     String
+  receiveAssetScale    Int
+  feeAmountMinor       BigInt?
+  exchangeRateDisplay  String?
+  expiresAt            DateTime?
+  status               String   @default("ACTIVE")
+  rawResource          Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  order            Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  incomingPayment  IncomingPayment   @relation(fields: [incomingPaymentId], references: [id], onDelete: Cascade)
+  senderWallet     WalletAddress     @relation(fields: [senderWalletId], references: [id], onDelete: Restrict)
+  outgoingPayments OutgoingPayment[]
+  authorizationSessions AuthorizationSession[]
+
+  @@index([orderId])
+  @@index([openPaymentsQuoteId])
+}
+
+model AuthorizationSession {
+  id                 String   @id @default(cuid())
+  orderId            String
+  quoteId            String
+  userId             String?
+  senderWalletId     String
+  authServerUrl      String
+  nonce              String   @unique
+  interactRef        String?
+  continueUri        String?
+  continueToken      String?
+  redirectUri        String?
+  accessToken        String?
+  status             String   @default("PENDING_INTERACTION")
+  expiresAt          DateTime?
+  rawGrantResponse   Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  quote        Quote         @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  senderWallet WalletAddress @relation(fields: [senderWalletId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([nonce])
+}
+
+model OutgoingPayment {
+  id                     String   @id @default(cuid())
+  orderId                String
+  quoteId                String
+  senderWalletId         String
+  openPaymentsResourceId String   @unique
+  debitAmountMinor       BigInt
+  sentAmountMinor        BigInt   @default(0)
+  debitAssetCode         String
+  debitAssetScale        Int
+  receiveAmountMinor     BigInt
+  receiveAssetCode       String
+  receiveAssetScale      Int
+  status                 String   @default("SUBMITTED")
+  failed                 Boolean  @default(false)
+  failureReason          String?
+  idempotencyKey         String?  @unique
+  rawResource            Json?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  quote        Quote         @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  senderWallet WalletAddress @relation(fields: [senderWalletId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([openPaymentsResourceId])
+}
+
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  externalEventId String   @unique
+  eventType       String
+  resourceId      String?
+  signatureHeader String?
+  signatureValid  Boolean  @default(false)
+  payload         Json
+  processed       Boolean  @default(false)
+  processingError String?
+  attempts        Int      @default(0)
+  receivedAt      DateTime @default(now())
+  processedAt     DateTime?
+
+  @@index([eventType])
+  @@index([resourceId])
+  @@index([processed])
+}
+
+model VerificationAttempt {
+  id                  String              @id @default(cuid())
+  orderId             String
+  vendorId            String
+  incomingPaymentId   String?
+  triggerSource       String              // MANUAL, WEBHOOK, STUDENT_RETURN, POLLING, DEMO
+  outcome             VerificationOutcome
+  expectedAmountMinor BigInt
+  observedAmountMinor BigInt
+  expectedCurrency    String
+  observedCurrency    String?
+  vendorMatched       Boolean
+  resourceMatched     Boolean
+  notPreviouslyConsumed Boolean
+  notExpired          Boolean
+  incomingCompleted   Boolean
+  details             Json?
+  createdAt           DateTime            @default(now())
+
+  order           Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor          Vendor           @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  incomingPayment IncomingPayment? @relation(fields: [incomingPaymentId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([outcome])
+}
+
+model VerificationLog {
+  id        String   @id @default(cuid())
+  orderId   String
+  vendorId  String
+  step      String
+  status    String   // INFO, PASS, WARN, FAIL
+  message   String
+  evidence  Json?
+  createdAt DateTime @default(now())
+
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorUserId  String?
+  actorRole    String?
+  action       String
+  entityType   String
+  entityId     String
+  previousState String?
+  newState     String?
+  ipAddress    String?
+  userAgent    String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  actorUser User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorUserId])
+  @@index([createdAt])
+}
+
+model IdempotencyRecord {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  scope        String
+  requestHash  String
+  statusCode   Int
+  responseBody Json
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model SystemConfig {
+  id                String      @id @default("default")
+  activePaymentMode PaymentMode @default(SIMULATION)
+  etbToUsdRateMilli Int         @default(8) // 1 ETB = 0.008 USD (for display / test-net conversion reference)
+  defaultExpiryMins Int         @default(15)
+  updatedAt         DateTime    @updatedAt
+}

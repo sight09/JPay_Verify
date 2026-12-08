@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jimmapay-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jimmapay
+      POSTGRES_PASSWORD: jimmapay_dev
+      POSTGRES_DB: jimmapay_verify
+    ports:
+      - "5434:5432"
+    volumes:
+      - jimmapay_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jimmapay -d jimmapay_verify"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jimmapay-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "postgresql://jimmapay:jimmapay_dev@postgres:5432/jimmapay_verify?schema=public"
+      SESSION_SECRET: "${SESSION_SECRET:-change-this-64-char-secret-in-production}"
+      APP_URL: "${APP_URL:-http://localhost:3000}"
+      PAYMENT_MODE: "${PAYMENT_MODE:-SIMULATION}"
+      RAFIKI_WEBHOOK_SECRET: "${RAFIKI_WEBHOOK_SECRET:-dev-rafiki-webhook-secret-change-in-prod}"
+
+volumes:
+  jimmapay_pgdata:
