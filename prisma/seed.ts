@@ -431,7 +431,12 @@ async function main() {
     const paidIncomingId =
       'https://happy-life-bank-backend:4000/incoming-payments/sim_demo_paid_001';
     const activeToken = 'demo_qr_cafeteria_002';
-    const baseAppUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const baseAppUrl = (
+      process.env.APP_URL ||
+      (process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : 'http://localhost:3000')
+    ).replace(/\/$/, '');
     const activeUrl = `${baseAppUrl}/pay/${activeToken}`;
     const activeQrDataUrl = await QRCode.toDataURL(activeUrl, { width: 320, margin: 2 });
 

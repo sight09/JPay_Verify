@@ -72,7 +72,10 @@ export async function verifySessionToken(
 
 export async function setSessionCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
-  const isHttps = (process.env.APP_URL || '').startsWith('https://');
+  const appUrl =
+    process.env.APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
+  const isHttps = appUrl.startsWith('https://');
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
