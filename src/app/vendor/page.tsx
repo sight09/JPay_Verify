@@ -10,14 +10,12 @@ import {
   Store,
   Plus,
   Wallet,
-  FileCheck,
   AlertCircle,
-  Search,
-  Download,
   Maximize2,
   ExternalLink,
   Clock,
   TrendingUp,
+  History,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,10 +49,6 @@ interface VendorOrder {
   expiresAt: string;
   paidAt: string | null;
   createdAt: string;
-  studentUser?: {
-    fullName: string;
-    email: string;
-  } | null;
   metadata?: { qrDataUrl?: string };
   paymentRequests: Array<{ token: string; paymentUrl: string }>;
   incomingPayments: Array<{
@@ -64,14 +58,6 @@ interface VendorOrder {
     assetCode: string;
     assetScale: number;
     completed: boolean;
-  }>;
-  verificationAttempts: Array<{
-    outcome: string;
-    observedAmountMinor: string;
-    expectedAmountMinor: string;
-    vendorMatched: boolean;
-    incomingCompleted: boolean;
-    createdAt: string;
   }>;
   verificationLogs: Array<{
     id: string;
@@ -124,7 +110,6 @@ export default function VendorPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
-  // Create order state
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [amountDecimal, setAmountDecimal] = useState('95.00');
@@ -132,19 +117,13 @@ export default function VendorPortalPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
-  // Wallet & verification
   const [walletPointer, setWalletPointer] = useState('');
   const [walletMsg, setWalletMsg] = useState<string | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
 
-  // POS UX enhancements
   const [livePolling, setLivePolling] = useState(true);
   const [qrModalOpen, setQrModalOpen] = useState(false);
-  const [ledgerFilter, setLedgerFilter] = useState<
-    'ALL' | 'PAID' | 'PENDING' | 'ALERTS' | 'EXPIRED'
-  >('ALL');
-  const [ledgerSearch, setLedgerSearch] = useState('');
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -180,7 +159,6 @@ export default function VendorPortalPage() {
     );
   }, [data, selectedOrderId]);
 
-  // Live 5s auto-refresh while an unpaid order is active
   useEffect(() => {
     if (!livePolling || !selectedOrder || selectedOrder.status === 'PAID') {
       return;
@@ -190,43 +168,6 @@ export default function VendorPortalPage() {
     }, 5000);
     return () => clearInterval(id);
   }, [livePolling, selectedOrder, loadDashboard]);
-
-  const filteredOrders = useMemo(() => {
-    if (!data) return [];
-    return data.orders.filter((o) => {
-      if (ledgerFilter === 'PAID' && o.status !== 'PAID') return false;
-      if (
-        ledgerFilter === 'PENDING' &&
-        ![
-          'CREATED',
-          'AWAITING_PAYMENT',
-          'PAYMENT_PENDING',
-          'AUTHORIZATION_REQUIRED',
-          'AUTHORIZED',
-          'PROCESSING',
-        ].includes(o.status)
-      ) {
-        return false;
-      }
-      if (
-        ledgerFilter === 'ALERTS' &&
-        !['NOT_CONFIRMED', 'PARTIAL', 'FAILED', 'DECLINED'].includes(o.status)
-      ) {
-        return false;
-      }
-      if (ledgerFilter === 'EXPIRED' && o.status !== 'EXPIRED') return false;
-
-      if (ledgerSearch.trim()) {
-        const q = ledgerSearch.toLowerCase();
-        return (
-          o.orderReference.toLowerCase().includes(q) ||
-          o.title.toLowerCase().includes(q) ||
-          (o.studentUser?.fullName || '').toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [data, ledgerFilter, ledgerSearch]);
 
   async function handleCreateOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -315,42 +256,6 @@ export default function VendorPortalPage() {
     }
   }
 
-  function handleExportCsv() {
-    if (!filteredOrders.length) return;
-    const header = [
-      'OrderReference',
-      'Title',
-      'DisplayAmountETB',
-      'SettlementAmount',
-      'SettlementCurrency',
-      'Status',
-      'Student',
-      'CreatedAt',
-      'PaidAt',
-    ].join(',');
-    const rows = filteredOrders.map((o) =>
-      [
-        o.orderReference,
-        `"${o.title.replace(/"/g, '""')}"`,
-        formatMinorString(o.displayAmountMinor, '', o.displayScale).trim(),
-        formatMinorString(o.settlementAmountMinor, '', o.settlementAssetScale).trim(),
-        o.settlementAssetCode,
-        o.status,
-        `"${(o.studentUser?.fullName || '').replace(/"/g, '""')}"`,
-        o.createdAt,
-        o.paidAt || '',
-      ].join(',')
-    );
-    const csv = [header, ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `jimmapay-reconciliation-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   if (loading) {
     return <DashboardSkeleton />;
   }
@@ -359,19 +264,19 @@ export default function VendorPortalPage() {
     return (
       <Card className="mx-auto max-w-lg">
         <CardHeader>
-          <CardTitle>Vendor Console Access Required</CardTitle>
+          <CardTitle>Vendor POS Access Required</CardTitle>
           <CardDescription>{error}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Link
             href="/login"
-            className="rounded-lg bg-[#0b6e5c] px-4 py-2 text-sm font-medium text-white hover:bg-[#09594b]"
+            className="rounded-xl bg-[#0b6e5c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#09594b]"
           >
             Sign in as Campus Vendor
           </Link>
           <Link
             href="/demo"
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             Open Demo Lab
           </Link>
@@ -386,10 +291,10 @@ export default function VendorPortalPage() {
   return (
     <div className="space-y-6 animate-fade-up">
       {/* Merchant Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs sm:p-6 lg:flex-row lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0b1220] text-emerald-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#0b6e5c] border border-emerald-200">
               <Store className="h-4.5 w-4.5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
@@ -403,29 +308,38 @@ export default function VendorPortalPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={data.activePaymentMode} />
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+          <Link
+            href="/vendor/history"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1220] px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-slate-800"
+          >
+            <History className="h-3.5 w-3.5 text-emerald-300" />
+            <span>History &amp; Reconciliation</span>
+            <span className="rounded-full bg-white/15 px-1.5 py-0.5 font-mono text-[10px]">
+              {data.metrics.totalOrders}
+            </span>
+          </Link>
+
+          <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer">
             <input
               type="checkbox"
               checked={livePolling}
               onChange={(e) => setLivePolling(e.target.checked)}
               className="accent-[#0b6e5c]"
             />
-            Live Auto-Refresh
+            Live Refresh
           </label>
           <Button variant="outline" size="sm" onClick={loadDashboard}>
             <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
           </Button>
         </div>
       </div>
 
       {/* Real DB Metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
-          label="Verified Campus Revenue"
+          label="Verified Revenue"
           value={formatMinorString(data.metrics.verifiedEtbMinor, 'ETB', 2)}
-          subtext="Calculated from verified PAID orders only"
+          subtext="Verified PAID orders only"
           tone="success"
           icon={<TrendingUp className="h-4 w-4 text-emerald-700" />}
         />
@@ -436,27 +350,27 @@ export default function VendorPortalPage() {
             data.metrics.settlementAssetCode,
             2
           )}
-          subtext="Confirmed Open Payments incoming total"
+          subtext="Confirmed Open Payments total"
           icon={<Wallet className="h-4 w-4 text-slate-600" />}
         />
         <StatCard
-          label="Verified / Pending Orders"
+          label="Paid / Pending"
           value={
             <>
               {data.metrics.paidCount}{' '}
               <span className="text-sm font-medium text-slate-500">
-                / {data.metrics.pendingCount} pending
+                / {data.metrics.pendingCount}
               </span>
             </>
           }
-          subtext={`Total orders recorded: ${data.metrics.totalOrders}`}
+          subtext={`Total orders: ${data.metrics.totalOrders}`}
           tone="info"
           icon={<Clock className="h-4 w-4 text-sky-700" />}
         />
         <StatCard
-          label="Alerts &amp; Unconfirmed"
+          label="Alerts"
           value={data.metrics.alertCount}
-          subtext="Partial, failed, declined, or not confirmed"
+          subtext="Unconfirmed / Partial / Failed"
           tone={data.metrics.alertCount > 0 ? 'warning' : 'default'}
           icon={<AlertCircle className="h-4 w-4 text-amber-700" />}
         />
@@ -469,7 +383,7 @@ export default function VendorPortalPage() {
         </div>
       )}
 
-      {/* POS Order Creator + Selected QR & Verification Panel */}
+      {/* POS Order Creator + Active QR Checkout Display */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
@@ -521,7 +435,7 @@ export default function VendorPortalPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Beyaynetu Lunch Special"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0b6e5c] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0b6e5c] focus:outline-none"
                 />
               </div>
               <div>
@@ -532,7 +446,7 @@ export default function VendorPortalPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Counter 2 pickup"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0b6e5c] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-[#0b6e5c] focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -545,7 +459,7 @@ export default function VendorPortalPage() {
                     value={amountDecimal}
                     onChange={(e) => setAmountDecimal(e.target.value)}
                     placeholder="95.00"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-[#0b6e5c] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-[#0b6e5c] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -558,12 +472,12 @@ export default function VendorPortalPage() {
                     max={1440}
                     value={expiryMinutes}
                     onChange={(e) => setExpiryMinutes(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-[#0b6e5c] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-[#0b6e5c] focus:outline-none"
                   />
                 </div>
               </div>
               {createError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
                   {createError}
                 </div>
               )}
@@ -587,7 +501,7 @@ export default function VendorPortalPage() {
                 Merchant Open Payments Wallet
               </div>
               {primaryWallet && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs">
                   <p className="font-mono text-slate-900 break-all">
                     {primaryWallet.walletAddress.paymentPointer}
                   </p>
@@ -602,7 +516,7 @@ export default function VendorPortalPage() {
                   value={walletPointer}
                   onChange={(e) => setWalletPointer(e.target.value)}
                   placeholder="$happy-life-bank-backend/accounts/..."
-                  className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs focus:border-[#0b6e5c] focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 font-mono text-xs focus:border-[#0b6e5c] focus:outline-none"
                 />
                 <Button type="submit" variant="outline" size="sm">
                   Connect
@@ -617,16 +531,16 @@ export default function VendorPortalPage() {
           </CardContent>
         </Card>
 
-        {/* Selected Order QR & Verification Evidence */}
+        {/* Active Order QR & Verification Evidence */}
         <Card className="lg:col-span-7">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <CardTitle className="font-mono">
                     {selectedOrder
                       ? selectedOrder.orderReference
-                      : 'Select an Order'}
+                      : 'Active QR Terminal'}
                   </CardTitle>
                   {selectedOrder && (
                     <ExpiryCountdown
@@ -640,11 +554,27 @@ export default function VendorPortalPage() {
                 </div>
                 <CardDescription>
                   {selectedOrder
-                    ? `${selectedOrder.title} • Independent verification evidence`
-                    : 'Create or select an order to view its QR code and logs'}
+                    ? `${selectedOrder.title} • Independent verification gate`
+                    : 'Create an order to display its dynamic QR code'}
                 </CardDescription>
               </div>
-              {selectedOrder && <StatusBadge status={selectedOrder.status} />}
+              <div className="flex items-center gap-2">
+                {data.orders.length > 1 && (
+                  <select
+                    aria-label="Switch active order"
+                    value={selectedOrder?.id ?? ''}
+                    onChange={(e) => setSelectedOrderId(e.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                  >
+                    {data.orders.slice(0, 10).map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.orderReference} ({o.status})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {selectedOrder && <StatusBadge status={selectedOrder.status} />}
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -652,30 +582,29 @@ export default function VendorPortalPage() {
               <div className="grid gap-6 md:grid-cols-12">
                 <div className="flex flex-col items-center space-y-3 md:col-span-5">
                   {selectedOrder.metadata?.qrDataUrl ? (
-                    <div className="relative group">
+                    <div className="w-full flex flex-col items-center">
                       <img
                         src={selectedOrder.metadata.qrDataUrl}
                         alt={`QR Code for ${selectedOrder.orderReference}`}
-                        className="h-48 w-48 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs"
+                        className="h-48 w-48 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs"
                       />
                       <button
                         type="button"
                         onClick={() => setQrModalOpen(true)}
-                        title="Show large counter QR"
-                        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        className="mt-2.5 flex w-full max-w-[192px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                       >
                         <Maximize2 className="h-3.5 w-3.5" />
                         Present Counter QR
                       </button>
                     </div>
                   ) : (
-                    <div className="flex h-48 w-48 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-400">
+                    <div className="flex h-48 w-48 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-400">
                       Sample Historical Order
                     </div>
                   )}
 
                   <div className="w-full space-y-1.5 text-center">
-                    <p className="text-xl font-bold tabular-nums text-slate-950">
+                    <p className="text-2xl font-bold tabular-nums text-slate-950">
                       {formatMinorString(
                         selectedOrder.displayAmountMinor,
                         selectedOrder.displayCurrency,
@@ -694,7 +623,7 @@ export default function VendorPortalPage() {
                       <div className="flex flex-col gap-2 pt-2">
                         <Link
                           href={`/pay/${selectedOrder.paymentRequests[0].token}`}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0b1220] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b1220] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           Open Student Checkout Link
@@ -707,7 +636,7 @@ export default function VendorPortalPage() {
                           }
                           label="Copy Payment URL"
                           copiedLabel="URL Copied!"
-                          className="w-full justify-center py-1.5"
+                          className="w-full justify-center py-2 rounded-xl"
                         />
                       </div>
                     )}
@@ -794,9 +723,17 @@ export default function VendorPortalPage() {
                   )}
 
                   <div className="space-y-1.5">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Audit Timeline
-                    </h4>
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Live Audit Timeline
+                      </h4>
+                      <Link
+                        href="/vendor/history"
+                        className="text-[11px] font-semibold text-[#0b6e5c] hover:underline"
+                      >
+                        Full History →
+                      </Link>
+                    </div>
                     <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                       {selectedOrder.verificationLogs.map((log) => (
                         <div
@@ -838,141 +775,6 @@ export default function VendorPortalPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Reconciliation Ledger */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <FileCheck className="h-4 w-4 text-[#0b6e5c]" />
-                <CardTitle>Order &amp; Reconciliation Ledger</CardTitle>
-              </div>
-              <CardDescription>
-                Filter by payment status, search by reference, or export CSV for
-                accounting reconciliation
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  value={ledgerSearch}
-                  onChange={(e) => setLedgerSearch(e.target.value)}
-                  placeholder="Search ref, item, student..."
-                  className="rounded-lg border border-slate-300 pl-8 pr-3 py-1.5 text-xs focus:border-[#0b6e5c] focus:outline-none"
-                />
-              </div>
-              <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
-                {(
-                  [
-                    ['ALL', 'All'],
-                    ['PAID', 'Paid'],
-                    ['PENDING', 'Pending'],
-                    ['ALERTS', 'Alerts'],
-                    ['EXPIRED', 'Expired'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setLedgerFilter(key)}
-                    className={`rounded-md px-2.5 py-1 font-medium cursor-pointer transition-colors ${
-                      ledgerFilter === key
-                        ? 'bg-white text-slate-950 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleExportCsv}
-                disabled={filteredOrders.length === 0}
-              >
-                <Download className="h-3.5 w-3.5" />
-                CSV
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="overflow-x-auto p-0">
-          {filteredOrders.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={<FileCheck className="h-5 w-5" />}
-                title="No matching orders"
-                description="Adjust your search query or status filter to see matching campus orders."
-              />
-            </div>
-          ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Reference</th>
-                  <th className="px-4 py-3 font-semibold">Item</th>
-                  <th className="px-4 py-3 font-semibold">Amount (ETB)</th>
-                  <th className="px-4 py-3 font-semibold">Settlement</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Student</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredOrders.map((order) => (
-                  <tr
-                    key={order.id}
-                    onClick={() => setSelectedOrderId(order.id)}
-                    className={`cursor-pointer transition-colors hover:bg-slate-50 ${
-                      selectedOrder?.id === order.id ? 'bg-emerald-50/40' : ''
-                    }`}
-                  >
-                    <td className="px-4 py-3 font-mono font-medium text-slate-900">
-                      {order.orderReference}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">{order.title}</td>
-                    <td className="px-4 py-3 tabular-nums font-semibold text-slate-950">
-                      {formatMinorString(
-                        order.displayAmountMinor,
-                        order.displayCurrency,
-                        order.displayScale
-                      )}
-                    </td>
-                    <td className="px-4 py-3 tabular-nums text-slate-600">
-                      {formatMinorString(
-                        order.settlementAmountMinor,
-                        order.settlementAssetCode,
-                        order.settlementAssetScale
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={order.status} />
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {order.studentUser?.fullName || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleVerifyOrder(order.id);
-                        }}
-                      >
-                        Verify
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
 
       {/* Large Counter QR Presentation Modal */}
       <Modal

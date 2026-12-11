@@ -11,421 +11,392 @@ import {
   CheckCircle2,
   XCircle,
   FlaskConical,
-  Layers,
   MapPin,
-  FileCheck2,
+  Wallet,
   Sparkles,
+  Smartphone,
+  History,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-
-const PROTOCOL_STAGES = [
-  {
-    step: '01',
-    title: 'Incoming Payment Lock',
-    desc: 'Vendor creates an order and initializes an Open Payments Incoming Payment on the merchant resource server before any QR code is issued.',
-    endpoint: 'POST /incoming-payments',
-    guarantee: 'Binds orderReference + exact settlement asset & scale',
-  },
-  {
-    step: '02',
-    title: 'Dynamic QR & Quote',
-    desc: 'Student scans the QR on mobile, inspects verified campus merchant details, and locks sender debit and receiver amounts via Quote.',
-    endpoint: 'POST /quotes (method: "ilp")',
-    guarantee: 'Zero invented fees or exchange rates',
-  },
-  {
-    step: '03',
-    title: 'GNAP Scoped Consent',
-    desc: 'Authorization redirects to the student wallet provider via RFC 9635 GNAP. JPay Verify never asks for or stores wallet PINs.',
-    endpoint: 'POST /grant -> interact.redirect',
-    guarantee: 'Single-order scoped outgoing-payment token',
-  },
-  {
-    step: '04',
-    title: '9-Point Verification Gate',
-    desc: 'Server independently fetches the vendor Incoming Payment, checks exact minor units and atomic lock, then transitions to PAID.',
-    endpoint: 'GET /incoming-payments/{id}',
-    guarantee: 'Atomic consumedByOrderId lock prevents reuse',
-  },
-];
 
 const CAMPUS_VENDORS = [
   {
     name: 'Jimma Campus Main Cafeteria',
     location: 'Main Campus Student Center, Counter 2',
     category: 'Food & Dining',
+    sampleItem: 'Beyaynetu Lunch • 95.00 ETB',
   },
   {
     name: 'Abba Jifar Stationery & Books',
     location: 'JiT Engineering Block B',
     category: 'Academic Supplies',
+    sampleItem: 'Lab Notebook • 120.00 ETB',
   },
   {
     name: 'JU Copy & Print Hub',
     location: 'Central Library Annex, Room 14',
     category: 'Printing & Binding',
+    sampleItem: 'Handout Bind • 75.00 ETB',
   },
   {
     name: 'Kitfo & Juice Campus Mini-Market',
     location: 'Dormitory Zone, Kiosk 5',
     category: 'Mini-Market',
+    sampleItem: 'Juice & Water • 65.00 ETB',
   },
 ];
 
 export default function HomePage() {
-  const [gateView, setGateView] = useState<'VERIFIED' | 'SCREENSHOT'>('VERIFIED');
-  const [activeStage, setActiveStage] = useState(0);
+  const [phoneTab, setPhoneTab] = useState<'VERIFIED' | 'BLOCKED'>('VERIFIED');
+  const [etbInput, setEtbInput] = useState('95');
+
+  const parsedEtb = Number(etbInput);
+  const safeEtb = Number.isFinite(parsedEtb) && parsedEtb > 0 ? parsedEtb : 0;
+  // Illustrative display estimator matching SystemConfig default rate (1 ETB = 0.008 test USD)
+  const estUsd = (Math.ceil(safeEtb * 100 * 8 / 1000) / 100).toFixed(2);
 
   return (
-    <div className="space-y-12">
-      {/* Editorial Fintech Hero */}
-      <section className="animate-fade-up relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-7 shadow-xs sm:p-10">
+    <div className="space-y-10 animate-fade-up">
+      {/* Finance App Hero Section */}
+      <section className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-10">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+          {/* Left Value Proposition + Mobile-First Quick Launch */}
           <div className="space-y-6 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-3">
               <img
                 src="/jpay-logo.png"
                 alt="JPay Verify"
-                className="h-11 w-auto object-contain"
+                className="h-10 w-auto object-contain sm:h-11"
               />
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-[11px] font-semibold text-[#0b6e5c]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-[#0b6e5c]">
                 <Sparkles className="h-3 w-3" />
-                Jimma University • Open Payments Rail
+                Jimma University Campus Finance
               </span>
             </div>
 
             <div className="space-y-3">
-              <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl sm:leading-[1.08]">
-                Verify the Payment.{' '}
-                <span className="text-[#0b6e5c]">Release with Confidence.</span>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl sm:leading-[1.06]">
+                Pay by QR.{' '}
+                <span className="text-[#0b6e5c]">Verify Before Release.</span>
               </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-                Campus vendors should never rely on student-side phone
-                screenshots or unverified success screens. <strong>JPay Verify</strong>{' '}
-                pairs dynamic QR checkout with an independent server-side Open
-                Payments verifier so an order{' '}
-                <strong className="font-semibold text-slate-900">
-                  only becomes PAID
-                </strong>{' '}
-                when vendor-side settlement is confirmed.
+              <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                <strong>JPay Verify</strong> eliminates fake payment screenshots
+                at campus cafeterias, bookstores, and print hubs. Every order
+                stays locked until the vendor&apos;s Open Payments Incoming
+                Payment is independently verified.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link
-                href="/demo"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0b6e5c] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-[#09594b] hover:-translate-y-0.5 active:translate-y-0"
-              >
-                <FlaskConical className="h-4 w-4" />
-                Launch Judge Demo Lab
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/vendor"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-50 hover:-translate-y-0.5"
-              >
-                <Store className="h-4 w-4 text-slate-600" />
-                Vendor Console
-              </Link>
+            {/* Primary App Entry Buttons */}
+            <div className="grid gap-3 sm:grid-cols-3">
               <Link
                 href="/student"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-all duration-150 hover:bg-slate-50 hover:-translate-y-0.5"
+                className="group flex items-center justify-between rounded-2xl bg-[#0b6e5c] p-4 text-white shadow-xs transition-all hover:bg-[#09594b] hover:-translate-y-0.5"
               >
-                <QrCode className="h-4 w-4 text-slate-600" />
-                Student Scanner
+                <div>
+                  <QrCode className="h-5 w-5 text-emerald-200" />
+                  <p className="mt-2.5 text-sm font-bold">Student Pay</p>
+                  <p className="text-[11px] text-emerald-100/90">
+                    Scan &amp; authorize
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+
+              <Link
+                href="/vendor"
+                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-slate-900 transition-all hover:border-[#0b6e5c] hover:bg-white hover:-translate-y-0.5"
+              >
+                <div>
+                  <Store className="h-5 w-5 text-[#0a2e6e]" />
+                  <p className="mt-2.5 text-sm font-bold">Vendor POS</p>
+                  <p className="text-[11px] text-slate-500">
+                    Create QR &amp; verify
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-[#0b6e5c]" />
+              </Link>
+
+              <Link
+                href="/demo"
+                className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-slate-900 transition-all hover:border-[#0b6e5c] hover:bg-white hover:-translate-y-0.5"
+              >
+                <div>
+                  <FlaskConical className="h-5 w-5 text-[#0b6e5c]" />
+                  <p className="mt-2.5 text-sm font-bold">Judge Lab</p>
+                  <p className="text-[11px] text-slate-500">
+                    10 live scenarios
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-[#0b6e5c]" />
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
-              <span className="flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-[#0b6e5c]" />
-                BigInt minor-unit ledger
-              </span>
-              <span className="flex items-center gap-1.5">
-                <FileCheck2 className="h-3.5 w-3.5 text-[#0b6e5c]" />
-                HMAC-SHA256 webhooks
-              </span>
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#0b6e5c]" />
-                Atomic single-consumption lock
-              </span>
+            {/* Interactive ETB -> Settlement Estimator */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#0b6e5c]">
+                    <Wallet className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900">
+                      Live Campus Quote Estimator
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      ETB campus display → Open Payments test-net settlement
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center rounded-xl border border-slate-300 bg-white px-3 py-1.5">
+                    <input
+                      type="number"
+                      min="1"
+                      value={etbInput}
+                      onChange={(e) => setEtbInput(e.target.value)}
+                      aria-label="Campus amount in ETB"
+                      className="w-16 text-sm font-bold tabular-nums text-slate-950 focus:outline-none"
+                    />
+                    <span className="text-xs font-semibold text-slate-500">
+                      ETB
+                    </span>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-slate-400" />
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold tabular-nums text-[#0b6e5c]">
+                    {estUsd} USD
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Interactive Verification Gate Simulator */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                    Interactive Gate Preview
-                  </p>
-                  <p className="font-mono text-xs font-semibold text-slate-900">
-                    JPV-20261208 • 95.00 ETB
-                  </p>
+          {/* Right: Sleek Finance App Mobile Preview Card */}
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="w-full max-w-sm rounded-[2rem] border-4 border-slate-900 bg-[#f6f8fa] p-4 shadow-xl">
+              <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-300" />
+
+              {/* Phone App Header */}
+              <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-2xs border border-slate-200/80">
+                <div className="flex items-center gap-2">
+                  <img
+                    src="/jpay-mark.png"
+                    alt="JPay"
+                    className="h-6 w-6 object-contain"
+                  />
+                  <span className="text-xs font-bold text-slate-900">
+                    JPay Verify App
+                  </span>
                 </div>
-                <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setGateView('VERIFIED')}
-                    className={cn(
-                      'rounded-md px-2.5 py-1 transition-colors cursor-pointer',
-                      gateView === 'VERIFIED'
-                        ? 'bg-[#0b6e5c] text-white'
-                        : 'text-slate-600 hover:text-slate-900'
-                    )}
-                  >
-                    Vendor Proof
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGateView('SCREENSHOT')}
-                    className={cn(
-                      'rounded-md px-2.5 py-1 transition-colors cursor-pointer',
-                      gateView === 'SCREENSHOT'
-                        ? 'bg-rose-600 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
-                    )}
-                  >
-                    Fake Override
-                  </button>
-                </div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0b6e5c]">
+                  <Smartphone className="h-3 w-3" /> Mobile Ready
+                </span>
               </div>
 
-              {gateView === 'SCREENSHOT' ? (
-                <div
-                  key="screenshot"
-                  className="animate-fade-up rounded-xl border border-rose-200 bg-white p-4 space-y-3"
+              {/* Interactive Toggle Inside Phone */}
+              <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setPhoneTab('VERIFIED')}
+                  className={cn(
+                    'rounded-lg py-1.5 transition-colors cursor-pointer',
+                    phoneTab === 'VERIFIED'
+                      ? 'bg-[#0b6e5c] text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
                 >
-                  <div className="flex items-start gap-2.5">
-                    <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-                    <div className="space-y-1 text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-900">
-                          Screenshot / Direct Client PATCH
-                        </span>
-                        <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-700">
-                          403 FORBIDDEN
-                        </span>
-                      </div>
-                      <p className="text-slate-600 leading-relaxed">
-                        Attempted direct status update to{' '}
-                        <code className="text-rose-700">PAID</code> without
-                        vendor-side confirmation. Blocked by server RBAC and
-                        written to AuditLog.
-                      </p>
+                  Verified Proof
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPhoneTab('BLOCKED')}
+                  className={cn(
+                    'rounded-lg py-1.5 transition-colors cursor-pointer',
+                    phoneTab === 'BLOCKED'
+                      ? 'bg-rose-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  Fake Screenshot
+                </button>
+              </div>
+
+              {/* Phone Screen Body */}
+              {phoneTab === 'VERIFIED' ? (
+                <div
+                  key="phone-verified"
+                  className="animate-fade-up mt-3 space-y-3 rounded-2xl border border-emerald-200 bg-white p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Main Cafeteria
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                      <CheckCircle2 className="h-3 w-3" /> VERIFIED PAID
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold tabular-nums text-slate-950">
+                      {safeEtb.toFixed(2)} ETB
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Settlement: {estUsd} USD • GNAP Scoped
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono text-emerald-900">
+                    <div className="rounded-lg bg-emerald-50 px-2 py-1.5">
+                      ✓ Wallet Match
+                    </div>
+                    <div className="rounded-lg bg-emerald-50 px-2 py-1.5">
+                      ✓ Exact Amount
+                    </div>
+                    <div className="rounded-lg bg-emerald-50 px-2 py-1.5">
+                      ✓ Not Reused
+                    </div>
+                    <div className="rounded-lg bg-emerald-50 px-2 py-1.5">
+                      ✓ Completed
                     </div>
                   </div>
-                  <div className="rounded-lg bg-rose-50/70 px-3 py-2 font-mono text-[10px] text-rose-900">
-                    HOLD GOODS • Order remains AWAITING_PAYMENT
+                  <div className="rounded-xl bg-[#0b6e5c] py-2 text-center text-xs font-semibold text-white">
+                    Safe to Release Meal
                   </div>
                 </div>
               ) : (
                 <div
-                  key="verified"
-                  className="animate-fade-up rounded-xl border border-emerald-300 bg-white p-4 space-y-3 shadow-2xs"
+                  key="phone-blocked"
+                  className="animate-fade-up mt-3 space-y-3 rounded-2xl border border-rose-200 bg-white p-4"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0b6e5c] animate-flow-pulse" />
-                    <div className="space-y-1 text-xs w-full">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-900">
-                          Vendor Incoming Payment Verified
-                        </span>
-                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700">
-                          VERIFIED PAID
-                        </span>
-                      </div>
-                      <p className="text-slate-600">
-                        All 9 independent Open Payments checks passed atomically.
-                      </p>
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Client Override Attempt
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
+                      <XCircle className="h-3 w-3" /> 403 BLOCKED
+                    </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px] text-emerald-900">
-                    <span className="rounded-md bg-emerald-50 px-2 py-1.5">✓ Vendor Wallet Match</span>
-                    <span className="rounded-md bg-emerald-50 px-2 py-1.5">✓ Exact Minor Units</span>
-                    <span className="rounded-md bg-emerald-50 px-2 py-1.5">✓ Asset &amp; Scale Match</span>
-                    <span className="rounded-md bg-emerald-50 px-2 py-1.5">✓ Single Consumption</span>
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    Student showed a screenshot or attempted direct status edit.
+                    Vendor Incoming Payment is still <code>completed: false</code>.
+                  </p>
+                  <div className="rounded-xl bg-rose-600 py-2 text-center text-xs font-semibold text-white">
+                    HOLD GOODS — Unverified
                   </div>
                 </div>
               )}
+
+              {/* Phone App Mini Footer */}
+              <div className="mt-3 flex items-center justify-between px-2 text-[10px] text-slate-500">
+                <span className="flex items-center gap-1">
+                  <Lock className="h-3 w-3 text-[#0b6e5c]" /> Zero PINs Stored
+                </span>
+                <Link
+                  href="/student/history"
+                  className="flex items-center gap-1 font-semibold text-[#0b6e5c] hover:underline"
+                >
+                  <History className="h-3 w-3" /> Receipts
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Interactive 4-Stage Open Payments Architecture */}
-      <section className="animate-fade-up-delay-1 space-y-5">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+      {/* Clean 3-Step Campus Finance Experience */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        {[
+          {
+            num: '01',
+            title: 'Vendor Issues Dynamic QR',
+            desc: 'Creates an Open Payments Incoming Payment bound to a unique JPV reference and expiry countdown.',
+            href: '/vendor',
+            cta: 'Open Vendor POS →',
+          },
+          {
+            num: '02',
+            title: 'Student Authorizes via GNAP',
+            desc: 'Scans the QR on mobile, reviews transparent fees, and approves scoped consent on their wallet.',
+            href: '/student',
+            cta: 'Open Student Pay →',
+          },
+          {
+            num: '03',
+            title: 'Independent Verification Gate',
+            desc: 'Server confirms the vendor received exact funds before unlocking the receipt and vendor revenue.',
+            href: '/demo',
+            cta: 'Test in Judge Lab →',
+          },
+        ].map((step) => (
+          <Card
+            key={step.num}
+            className="transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0b6e5c]/60"
+          >
+            <CardContent className="flex h-full flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#0b1220] font-mono text-xs font-bold text-white">
+                  {step.num}
+                </span>
+                <h2 className="text-sm font-bold text-slate-950">
+                  {step.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-600">
+                  {step.desc}
+                </p>
+              </div>
+              <Link
+                href={step.href}
+                className="text-xs font-semibold text-[#0b6e5c] hover:underline"
+              >
+                {step.cta}
+              </Link>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      {/* Jimma University Campus Merchants */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0b6e5c]">
-              Interactive Protocol Explorer
-            </p>
-            <h2 className="text-xl font-bold tracking-tight text-slate-950">
-              Four-Stage Open Payments Architecture
+            <h2 className="text-lg font-bold tracking-tight text-slate-950">
+              Jimma University Verified Merchants
             </h2>
+            <p className="text-xs text-slate-500">
+              Pre-configured campus vendors ready for live two-device QR
+              demonstration
+            </p>
           </div>
           <Link
-            href="/demo"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0b6e5c] hover:underline"
+            href="/login"
+            className="text-xs font-semibold text-[#0b6e5c] hover:underline"
           >
-            Simulate all 10 failure &amp; success scenarios
-            <ArrowRight className="h-3.5 w-3.5" />
+            Judge Quick Sign-In →
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PROTOCOL_STAGES.map((item, idx) => {
-            const active = activeStage === idx;
-            return (
-              <button
-                key={item.step}
-                type="button"
-                onClick={() => setActiveStage(idx)}
-                className={cn(
-                  'group text-left rounded-xl border p-5 transition-all duration-200 cursor-pointer',
-                  active
-                    ? 'border-[#0b6e5c] bg-white shadow-sm ring-1 ring-[#0b6e5c]/30 -translate-y-0.5'
-                    : 'border-slate-200/90 bg-white hover:border-slate-300 hover:-translate-y-0.5'
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span
-                    className={cn(
-                      'inline-flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-bold transition-colors',
-                      active
-                        ? 'bg-[#0b6e5c] text-white'
-                        : 'bg-slate-900 text-white group-hover:bg-[#0b6e5c]'
-                    )}
-                  >
-                    {item.step}
-                  </span>
-                  <span className="h-px flex-1 ml-3 bg-slate-200" />
-                </div>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900">
-                  {item.title}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {CAMPUS_VENDORS.map((v) => (
+            <Card
+              key={v.name}
+              className="transition-all duration-150 hover:border-slate-300"
+            >
+              <CardContent className="space-y-2">
+                <span className="inline-block rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                  {v.category}
+                </span>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {v.name}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  {item.desc}
+                <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                  <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                  <span className="truncate">{v.location}</span>
                 </p>
-                <div className="mt-3 rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-[10px] text-slate-600">
-                  {item.endpoint}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#0b6e5c]" />
-            <span>
-              <strong>Stage {PROTOCOL_STAGES[activeStage].step} Guarantee:</strong>{' '}
-              {PROTOCOL_STAGES[activeStage].guarantee}
-            </span>
-          </div>
-          <span className="hidden font-mono text-[11px] text-[#0b6e5c] sm:inline">
-            {PROTOCOL_STAGES[activeStage].endpoint}
-          </span>
-        </div>
-      </section>
-
-      {/* Role Portals & Campus Directory */}
-      <section className="animate-fade-up-delay-2 grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-7">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-950">
-              Dedicated Role Portals
-            </h2>
-            <p className="text-xs text-slate-500">
-              Tailored workflows for every participant in the campus economy
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              {
-                href: '/student',
-                icon: QrCode,
-                title: 'Student Portal',
-                desc: 'Camera QR scanning, quote transparency, GNAP consent, and verifiable digital receipts.',
-              },
-              {
-                href: '/vendor',
-                icon: Store,
-                title: 'Vendor POS Console',
-                desc: 'Generate QR orders, monitor live payment arrivals, reconcile ledgers, and export CSVs.',
-              },
-              {
-                href: '/admin',
-                icon: Lock,
-                title: 'Admin & Compliance',
-                desc: 'Merchant approvals, status analytics, blocked override alerts, webhooks, and health.',
-              },
-              {
-                href: '/demo',
-                icon: Layers,
-                title: 'Judge Demo Lab',
-                desc: 'Execute 10 live scenarios end-to-end with real PostgreSQL verification evidence.',
-              },
-            ].map((portal) => {
-              const Icon = portal.icon;
-              return (
-                <Link key={portal.href} href={portal.href} className="group">
-                  <Card className="h-full transition-all duration-200 group-hover:border-[#0b6e5c] group-hover:shadow-sm group-hover:-translate-y-0.5">
-                    <CardContent className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#0b6e5c] transition-colors group-hover:bg-emerald-50">
-                          <Icon className="h-4.5 w-4.5" />
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-1 group-hover:text-[#0b6e5c]" />
-                      </div>
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        {portal.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-slate-600">
-                        {portal.desc}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-4 lg:col-span-5">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-950">
-              Jimma University Merchants
-            </h2>
-            <p className="text-xs text-slate-500">
-              Seeded campus vendors connected via Open Payments wallets
-            </p>
-          </div>
-          <Card>
-            <CardContent className="divide-y divide-slate-100 p-0">
-              {CAMPUS_VENDORS.map((v) => (
-                <div
-                  key={v.name}
-                  className="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-slate-50/80"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">
-                      {v.name}
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-                      <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                      <span className="truncate">{v.location}</span>
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                    {v.category}
-                  </span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+                <p className="pt-1 font-mono text-[11px] font-medium text-[#0b6e5c]">
+                  {v.sampleItem}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </section>
     </div>

@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
   UserPlus,
   ChevronRight,
+  History,
 } from 'lucide-react';
 import { StatusBadge } from './ui/status-badge';
 import { cn } from '@/lib/utils';
@@ -27,14 +28,6 @@ interface NavUser {
   email: string;
   role: 'STUDENT' | 'VENDOR' | 'ADMIN';
 }
-
-const NAV_ITEMS = [
-  { href: '/', label: 'Overview', icon: Home, exact: true },
-  { href: '/student', label: 'Student Portal', icon: QrCode },
-  { href: '/vendor', label: 'Vendor Console', icon: Store },
-  { href: '/admin', label: 'Admin & Audit', icon: LayoutDashboard },
-  { href: '/demo', label: 'Demo Lab', icon: FlaskConical },
-];
 
 export function SidebarShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -75,11 +68,31 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         .toUpperCase()
     : '';
 
+  const historyHref =
+    user?.role === 'VENDOR' ? '/vendor/history' : '/student/history';
+
+  const navItems = [
+    { href: '/', label: 'Home', icon: Home, exact: true },
+    { href: '/student', label: 'Student Pay', icon: QrCode, exact: true },
+    { href: '/vendor', label: 'Vendor POS', icon: Store, exact: true },
+    { href: historyHref, label: 'History', icon: History, exact: false },
+    { href: '/admin', label: 'Admin & Audit', icon: LayoutDashboard, exact: false },
+    { href: '/demo', label: 'Demo Lab', icon: FlaskConical, exact: false },
+  ];
+
+  const mobileTabs = [
+    { href: '/', label: 'Home', icon: Home, exact: true },
+    { href: '/student', label: 'Pay', icon: QrCode, exact: true },
+    { href: '/vendor', label: 'Vendor', icon: Store, exact: true },
+    { href: historyHref, label: 'History', icon: History, exact: false },
+    { href: '/demo', label: 'Demo', icon: FlaskConical, exact: false },
+  ];
+
   const isActiveRoute = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] text-slate-900">
+    <div className="min-h-screen bg-[#f4f7f9] text-slate-900">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={cn(
@@ -87,7 +100,6 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
           collapsed ? 'w-[78px]' : 'w-64'
         )}
       >
-        {/* Brand Logo + Collapse Toggle */}
         <div
           className={cn(
             'flex h-16 items-center border-b border-slate-100 px-3',
@@ -103,7 +115,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
               <img
                 src="/jpay-mark.png"
                 alt="JPay Verify"
-                className="h-9 w-9 object-contain shrink-0"
+                className="h-9 w-9 shrink-0 object-contain"
               />
             ) : (
               <img
@@ -139,19 +151,18 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {/* Navigation Links */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {!collapsed && (
             <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Platform
+              Navigation
             </p>
           )}
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActiveRoute(item.href, item.exact);
             return (
               <Link
-                key={item.href}
+                key={item.href + item.label}
                 href={item.href}
                 title={collapsed ? item.label : undefined}
                 className={cn(
@@ -186,7 +197,6 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Bottom Mode Status + User Account */}
         <div className="border-t border-slate-100 p-3 space-y-3">
           {!collapsed ? (
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-2.5">
@@ -201,10 +211,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           ) : (
-            <div
-              className="flex justify-center"
-              title={`Mode: ${paymentMode}`}
-            >
+            <div className="flex justify-center" title={`Mode: ${paymentMode}`}>
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
             </div>
           )}
@@ -266,8 +273,8 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile / Tablet Compact Top Trigger Bar */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md lg:hidden">
+      {/* Mobile / Tablet Compact Top Bar */}
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-md lg:hidden">
         <Link href="/" className="flex items-center gap-2">
           <img
             src="/jpay-logo.png"
@@ -317,12 +324,12 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <nav className="flex-1 space-y-1 p-3">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActiveRoute(item.href, item.exact);
                 return (
                   <Link
-                    key={item.href}
+                    key={item.href + item.label}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
                     className={cn(
@@ -372,19 +379,19 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Main Content Wrapper */}
+      {/* Main Content Wrapper (extra bottom padding on mobile for bottom nav) */}
       <div
         className={cn(
-          'flex min-h-screen flex-col transition-all duration-200 ease-out',
+          'flex min-h-screen flex-col pb-20 lg:pb-0 transition-all duration-200 ease-out',
           collapsed ? 'lg:pl-[78px]' : 'lg:pl-64'
         )}
       >
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
 
-        <footer className="border-t border-slate-200/80 bg-white/80 py-5">
-          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <footer className="hidden border-t border-slate-200/80 bg-white/80 py-5 lg:block">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-8 text-xs text-slate-500">
             <div className="flex items-center gap-2">
               <img
                 src="/jpay-mark.png"
@@ -402,6 +409,37 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
       </div>
+
+      {/* Mobile-First Native App Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden no-print"
+      >
+        {mobileTabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = isActiveRoute(tab.href, tab.exact);
+          return (
+            <Link
+              key={tab.href + tab.label}
+              href={tab.href}
+              className={cn(
+                'flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors',
+                active ? 'text-[#0b6e5c]' : 'text-slate-500 hover:text-slate-900'
+              )}
+            >
+              <div
+                className={cn(
+                  'flex h-7 w-10 items-center justify-center rounded-full transition-colors',
+                  active && 'bg-emerald-50'
+                )}
+              >
+                <Icon className="h-4 w-4" />
+              </div>
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

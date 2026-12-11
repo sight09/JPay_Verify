@@ -506,7 +506,7 @@ export default function AdminPortalPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="overflow-x-auto p-0">
+            <CardContent className="p-0">
               {data.orders.length === 0 ? (
                 <div className="p-6">
                   <EmptyState
@@ -516,44 +516,80 @@ export default function AdminPortalPage() {
                   />
                 </div>
               ) : (
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Reference</th>
-                      <th className="px-4 py-3 font-semibold">Vendor</th>
-                      <th className="px-4 py-3 font-semibold">Item</th>
-                      <th className="px-4 py-3 font-semibold">Amount</th>
-                      <th className="px-4 py-3 font-semibold">Mode</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                <>
+                  <div className="divide-y divide-slate-100 md:hidden">
                     {data.orders.map((o) => (
-                      <tr key={o.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-mono font-medium text-slate-900">
-                          {o.orderReference}
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">
-                          {o.vendor.businessName}
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">{o.title}</td>
-                        <td className="px-4 py-3 tabular-nums font-semibold">
-                          {formatMinorString(
-                            o.displayAmountMinor,
-                            o.displayCurrency,
-                            o.displayScale
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={o.paymentMode} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={o.status} />
-                        </td>
-                      </tr>
+                      <div key={o.id} className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 truncate">
+                              {o.title}
+                            </p>
+                            <p className="text-xs text-slate-500 truncate">
+                              {o.vendor.businessName}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-bold tabular-nums text-slate-950">
+                            {formatMinorString(
+                              o.displayAmountMinor,
+                              o.displayCurrency,
+                              o.displayScale
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] text-slate-500">
+                            {o.orderReference}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <StatusBadge status={o.paymentMode} />
+                            <StatusBadge status={o.status} />
+                          </div>
+                        </div>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
+                        <tr>
+                          <th className="px-4 py-3 font-semibold">Reference</th>
+                          <th className="px-4 py-3 font-semibold">Vendor</th>
+                          <th className="px-4 py-3 font-semibold">Item</th>
+                          <th className="px-4 py-3 font-semibold">Amount</th>
+                          <th className="px-4 py-3 font-semibold">Mode</th>
+                          <th className="px-4 py-3 font-semibold">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {data.orders.map((o) => (
+                          <tr key={o.id} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-3 font-mono font-medium text-slate-900">
+                              {o.orderReference}
+                            </td>
+                            <td className="px-4 py-3 text-slate-700">
+                              {o.vendor.businessName}
+                            </td>
+                            <td className="px-4 py-3 text-slate-700">{o.title}</td>
+                            <td className="px-4 py-3 tabular-nums font-semibold">
+                              {formatMinorString(
+                                o.displayAmountMinor,
+                                o.displayCurrency,
+                                o.displayScale
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <StatusBadge status={o.paymentMode} />
+                            </td>
+                            <td className="px-4 py-3">
+                              <StatusBadge status={o.status} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
@@ -628,33 +664,25 @@ export default function AdminPortalPage() {
               <CardTitle>Campus Vendor Directory &amp; Approvals</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Business</th>
-                  <th className="px-4 py-3 font-semibold">Location</th>
-                  <th className="px-4 py-3 font-semibold">Owner</th>
-                  <th className="px-4 py-3 font-semibold">Orders</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.vendors.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {v.businessName}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {v.campusLocation}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{v.owner.email}</td>
-                    <td className="px-4 py-3 tabular-nums">{v._count.orders}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={v.status} />
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-2">
+          <CardContent className="p-0">
+            <div className="divide-y divide-slate-100 md:hidden">
+              {data.vendors.map((v) => (
+                <div key={v.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {v.businessName}
+                      </p>
+                      <p className="text-xs text-slate-500">{v.campusLocation}</p>
+                      <p className="text-[11px] text-slate-500">{v.owner.email}</p>
+                    </div>
+                    <StatusBadge status={v.status} />
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-xs text-slate-500">
+                      Orders: <strong className="tabular-nums">{v._count.orders}</strong>
+                    </span>
+                    <div className="space-x-2">
                       {v.status !== 'APPROVED' && (
                         <Button
                           size="xs"
@@ -674,11 +702,63 @@ export default function AdminPortalPage() {
                           Suspend
                         </Button>
                       )}
-                    </td>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Business</th>
+                    <th className="px-4 py-3 font-semibold">Location</th>
+                    <th className="px-4 py-3 font-semibold">Owner</th>
+                    <th className="px-4 py-3 font-semibold">Orders</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.vendors.map((v) => (
+                    <tr key={v.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        {v.businessName}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {v.campusLocation}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{v.owner.email}</td>
+                      <td className="px-4 py-3 tabular-nums">{v._count.orders}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={v.status} />
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2">
+                        {v.status !== 'APPROVED' && (
+                          <Button
+                            size="xs"
+                            onClick={() => handleVendorStatus(v.id, 'APPROVED')}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Approve
+                          </Button>
+                        )}
+                        {v.status === 'APPROVED' && (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => handleVendorStatus(v.id, 'SUSPENDED')}
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            Suspend
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -790,33 +870,50 @@ export default function AdminPortalPage() {
               <CardTitle>Registered Users</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Full Name</th>
-                  <th className="px-4 py-3 font-semibold">Email</th>
-                  <th className="px-4 py-3 font-semibold">Role</th>
-                  <th className="px-4 py-3 font-semibold">Joined</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
+          <CardContent className="p-0">
+            <div className="divide-y divide-slate-100 md:hidden">
+              {data.users.map((u) => (
+                <div key={u.id} className="flex items-center justify-between gap-2 p-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
                       {u.fullName}
-                    </td>
-                    <td className="px-4 py-3 font-mono">{u.email}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={u.role} />
-                    </td>
-                    <td className="px-4 py-3 text-slate-500">
-                      {new Date(u.createdAt).toLocaleDateString()}
-                    </td>
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-500 truncate">
+                      {u.email}
+                    </p>
+                  </div>
+                  <StatusBadge status={u.role} />
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Full Name</th>
+                    <th className="px-4 py-3 font-semibold">Email</th>
+                    <th className="px-4 py-3 font-semibold">Role</th>
+                    <th className="px-4 py-3 font-semibold">Joined</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.users.map((u) => (
+                    <tr key={u.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        {u.fullName}
+                      </td>
+                      <td className="px-4 py-3 font-mono">{u.email}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={u.role} />
+                      </td>
+                      <td className="px-4 py-3 text-slate-500">
+                        {new Date(u.createdAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       )}
