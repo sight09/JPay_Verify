@@ -449,7 +449,7 @@ export default function AdminPortalPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 w-fit">
+      <div className="flex w-full overflow-x-auto gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 sm:w-fit">
         {[
           ['overview', 'Transactions & Alerts'],
           ['vendors', `Vendors (${data.vendors.length})`],
@@ -460,7 +460,7 @@ export default function AdminPortalPage() {
           <button
             key={key}
             onClick={() => setActiveTab(key as typeof activeTab)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
               activeTab === key
                 ? 'bg-[#0b1220] text-white'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -477,20 +477,20 @@ export default function AdminPortalPage() {
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle>Transaction Monitoring</CardTitle>
-                <div className="flex flex-wrap gap-2">
-                  <div className="relative">
-                    <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 w-full sm:w-auto">
+                  <div className="relative min-w-0 flex-1 sm:flex-initial">
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                     <input
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search reference or title..."
-                      className="rounded-lg border border-slate-300 pl-8 pr-3 py-1.5 text-xs focus:border-[#0b6e5c] focus:outline-none"
+                      className="w-full min-w-0 rounded-lg border border-slate-300 pl-8 pr-3 py-1.5 text-xs focus:border-[#0b6e5c] focus:outline-none"
                     />
                   </div>
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#0b6e5c] focus:outline-none"
+                    className="w-full sm:w-auto rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#0b6e5c] focus:outline-none"
                   >
                     <option value="">All Statuses</option>
                     <option value="PAID">PAID</option>

@@ -312,13 +312,13 @@ export default function DemoCenterPage() {
                   key={sc.id}
                   disabled={running}
                   onClick={() => runScenario(sc.id)}
-                  className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                  className={`flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border p-3 text-left transition-all cursor-pointer ${
                     selectedScenario === sc.id
                       ? 'border-[#0b6e5c] bg-emerald-50/50 ring-1 ring-[#0b6e5c]/30'
                       : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
-                  <div className="pr-2">
+                  <div className="min-w-0 sm:pr-2">
                     <p className="text-xs font-semibold text-slate-900">
                       {sc.title}
                     </p>
@@ -326,7 +326,7 @@ export default function DemoCenterPage() {
                       {sc.summary}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center justify-between sm:justify-end gap-2">
                     <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
                       {sc.expected}
                     </span>
@@ -422,11 +422,11 @@ export default function DemoCenterPage() {
                       ) : (
                         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                       )}
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-semibold text-slate-900">
                           {step.stage}
                         </p>
-                        <p className="mt-0.5 text-slate-600 break-all">
+                        <p className="mt-0.5 text-slate-600 [overflow-wrap:anywhere]">
                           {step.detail}
                         </p>
                       </div>

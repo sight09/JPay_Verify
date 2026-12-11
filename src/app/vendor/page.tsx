@@ -511,14 +511,14 @@ export default function VendorPortalPage() {
                   </p>
                 </div>
               )}
-              <form onSubmit={handleConfigureWallet} className="flex gap-2">
+              <form onSubmit={handleConfigureWallet} className="flex flex-col gap-2 sm:flex-row">
                 <input
                   value={walletPointer}
                   onChange={(e) => setWalletPointer(e.target.value)}
                   placeholder="$happy-life-bank-backend/accounts/..."
-                  className="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 font-mono text-xs focus:border-[#0b6e5c] focus:outline-none"
+                  className="min-w-0 w-full flex-1 rounded-xl border border-slate-300 px-2.5 py-2 font-mono text-xs focus:border-[#0b6e5c] focus:outline-none"
                 />
-                <Button type="submit" variant="outline" size="sm">
+                <Button type="submit" variant="outline" size="sm" className="w-full sm:w-auto shrink-0">
                   Connect
                 </Button>
               </form>
@@ -558,13 +558,13 @@ export default function VendorPortalPage() {
                     : 'Create an order to display its dynamic QR code'}
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 {data.orders.length > 1 && (
                   <select
                     aria-label="Switch active order"
                     value={selectedOrder?.id ?? ''}
                     onChange={(e) => setSelectedOrderId(e.target.value)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    className="max-w-full min-w-0 flex-1 sm:flex-initial rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                   >
                     {data.orders.slice(0, 10).map((o) => (
                       <option key={o.id} value={o.id}>

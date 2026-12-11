@@ -9,7 +9,7 @@ export interface PipelineNode {
 
 export function ProtocolPipeline({ nodes }: { nodes: PipelineNode[] }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
       {nodes.map((node, i) => {
         const toneMap = {
           idle: 'border-slate-200 bg-slate-50/70 text-slate-600',

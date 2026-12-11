@@ -149,7 +149,7 @@ export default function HomePage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="flex items-center rounded-xl border border-slate-300 bg-white px-3 py-1.5">
                     <input
                       type="number"

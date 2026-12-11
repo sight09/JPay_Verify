@@ -107,8 +107,8 @@ export default function LoginPage() {
   return (
     <div className="mx-auto grid max-w-5xl gap-8 py-4 lg:grid-cols-12 lg:items-start animate-fade-up">
       {/* Left Brand Authority Column */}
-      <div className="space-y-6 rounded-2xl border border-slate-200/90 bg-white p-8 shadow-xs lg:col-span-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-5">
+      <div className="min-w-0 space-y-6 rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-xs lg:col-span-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-5">
           <img
             src="/jpay-logo.png"
             alt="JPay Verify"
@@ -164,7 +164,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Auth + Quick Judge Access */}
-      <div className="space-y-5 lg:col-span-7">
+      <div className="min-w-0 space-y-5 lg:col-span-7">
         <Card>
           <CardHeader>
             <CardTitle>Sign in to your account</CardTitle>

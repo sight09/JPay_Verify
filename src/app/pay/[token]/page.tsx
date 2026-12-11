@@ -341,7 +341,7 @@ export default function PayCheckoutPage() {
       </div>
 
       {/* 4-Step Progress Stepper */}
-      <div className="grid grid-cols-4 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+      <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:grid-cols-4">
         {[
           [1, 'Order Review'],
           [2, 'Quote Locked'],
@@ -418,11 +418,11 @@ export default function PayCheckoutPage() {
           </div>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+          <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
             <p className="text-xs font-medium text-slate-500">
               Campus Price (ETB)
             </p>
-            <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-slate-950">
+            <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-slate-950">
               {formatMinorString(
                 order.displayAmountMinor,
                 order.displayCurrency,
@@ -430,11 +430,11 @@ export default function PayCheckoutPage() {
               )}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+          <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
             <p className="text-xs font-medium text-slate-500">
               Open Payments Settlement Target
             </p>
-            <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-[#0b6e5c]">
+            <p className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[#0b6e5c]">
               {formatMinorString(
                 order.settlementAmountMinor,
                 order.settlementAssetCode,
@@ -548,11 +548,12 @@ export default function PayCheckoutPage() {
                     <input
                       value={senderPointer}
                       onChange={(e) => setSenderPointer(e.target.value)}
-                      className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-xs focus:border-[#0b6e5c] focus:outline-none"
+                      className="min-w-0 w-full flex-1 rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-xs focus:border-[#0b6e5c] focus:outline-none"
                     />
                     <Button
                       onClick={handleGenerateQuote}
                       disabled={Boolean(busyStep) || order.status === 'EXPIRED'}
+                      className="w-full sm:w-auto shrink-0"
                     >
                       1. Get Open Payments Quote
                     </Button>
@@ -605,13 +606,14 @@ export default function PayCheckoutPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2.5">
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                       <Button
                         size="lg"
                         onClick={handleAuthorizeWallet}
                         disabled={
                           Boolean(busyStep) || order.status === 'EXPIRED'
                         }
+                        className="w-full sm:w-auto"
                       >
                         2. Authorize via Wallet (GNAP)
                         <ArrowRight className="h-4 w-4" />
@@ -621,6 +623,7 @@ export default function PayCheckoutPage() {
                         size="lg"
                         onClick={handleRecheckVerification}
                         disabled={Boolean(busyStep)}
+                        className="w-full sm:w-auto"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Re-check Verification
@@ -695,13 +698,13 @@ export default function PayCheckoutPage() {
             {order.verificationLogs.map((log) => (
               <div
                 key={log.id}
-                className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs"
+                className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3 rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs"
               >
-                <div>
-                  <span className="font-mono font-semibold text-slate-900">
+                <div className="min-w-0">
+                  <span className="font-mono font-semibold text-slate-900 break-words">
                     {log.step}
                   </span>
-                  <p className="mt-0.5 text-slate-600">{log.message}</p>
+                  <p className="mt-0.5 text-slate-600 [overflow-wrap:anywhere]">{log.message}</p>
                 </div>
                 <span className="shrink-0 font-mono text-[10px] text-slate-400">
                   {new Date(log.createdAt).toLocaleTimeString()}

@@ -23,22 +23,22 @@ export function StatCard({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300">
-      <div className="flex items-start justify-between gap-3">
+    <div className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300">
+      <div className="flex items-start justify-between gap-2.5">
         <div className="space-y-1 min-w-0">
-          <p className="text-xs font-medium text-slate-500 truncate">{label}</p>
-          <div className={cn('text-2xl font-bold tracking-tight tabular-nums', valueTone[tone])}>
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">{label}</p>
+          <div className={cn('text-lg sm:text-2xl font-bold tracking-tight tabular-nums break-words', valueTone[tone])}>
             {value}
           </div>
         </div>
         {icon && (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
             {icon}
           </div>
         )}
       </div>
       {subtext && (
-        <p className="mt-2.5 text-[11px] text-slate-500">{subtext}</p>
+        <p className="mt-2 text-[11px] text-slate-500 leading-snug">{subtext}</p>
       )}
     </div>
   );

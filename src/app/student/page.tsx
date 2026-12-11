@@ -154,7 +154,13 @@ export default function StudentPortalPage() {
           scannerRef.current = qr;
           await qr.start(
             { facingMode: 'environment' },
-            { fps: 10, qrbox: { width: 220, height: 220 } },
+            {
+              fps: 10,
+              qrbox: (viewfinderWidth) => {
+                const edge = Math.min(220, Math.max(150, Math.floor(viewfinderWidth * 0.7)));
+                return { width: edge, height: edge };
+              },
+            },
             (decodedText) => {
               qr.stop().catch(() => {});
               setScannerActive(false);
@@ -208,19 +214,19 @@ export default function StudentPortalPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 animate-fade-up">
       {/* Mobile-First Wallet Hero Card */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-800/20 bg-gradient-to-br from-[#0a2e6e] via-[#0b4f6c] to-[#0b6e5c] p-5 text-white shadow-sm sm:p-7">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+      <div className="overflow-hidden rounded-2xl border border-emerald-800/20 bg-gradient-to-br from-[#0a2e6e] via-[#0b4f6c] to-[#0b6e5c] p-4 text-white shadow-sm sm:p-7">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-xs">
                 <Sparkles className="h-3 w-3 text-emerald-300" />
                 {data.student.profile?.studentIdNumber || 'JU STUDENT'}
               </span>
-              <span className="text-xs text-white/80">
+              <span className="text-xs text-white/85 break-words">
                 {data.student.profile?.department}
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="text-xl font-bold tracking-tight sm:text-3xl break-words">
               {data.student.fullName}
             </h1>
             <p className="text-xs text-white/80">
@@ -228,11 +234,11 @@ export default function StudentPortalPage() {
             </p>
           </div>
 
-          <div className="rounded-xl bg-white/10 p-4 backdrop-blur-xs sm:min-w-[220px]">
+          <div className="rounded-xl bg-white/10 p-3.5 sm:p-4 backdrop-blur-xs sm:min-w-[220px]">
             <p className="text-[11px] font-medium text-white/75">
               Verified Campus Spend
             </p>
-            <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
+            <p className="mt-1 text-xl sm:text-2xl font-bold tracking-tight tabular-nums">
               {formatMinorString(stats.paidEtbMinor, 'ETB', 2)}
             </p>
             <div className="mt-2 flex items-center gap-3 text-[11px] text-white/80">
@@ -248,10 +254,10 @@ export default function StudentPortalPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-white/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 border-t border-white/15 pt-4 sm:mt-5 sm:flex-row sm:items-center sm:justify-between">
           {data.student.profile?.defaultWallet ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/20 px-3 py-2 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl bg-black/20 px-3 py-2 text-xs">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Wallet className="h-4 w-4 shrink-0 text-emerald-300" />
                 <span className="font-mono truncate">
                   {data.student.profile.defaultWallet.paymentPointer}
@@ -260,7 +266,7 @@ export default function StudentPortalPage() {
               <CopyButton
                 value={data.student.profile.defaultWallet.paymentPointer}
                 label="Copy"
-                className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+                className="shrink-0 border-white/20 bg-white/10 text-white hover:bg-white/20"
               />
             </div>
           ) : (
@@ -270,7 +276,7 @@ export default function StudentPortalPage() {
           {/* Dedicated History & Receipts Action Button */}
           <Link
             href="/student/history"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-xs transition-all hover:bg-emerald-50 active:scale-[0.99]"
+            className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-xs transition-all hover:bg-emerald-50 active:scale-[0.99]"
           >
             <History className="h-4 w-4 text-[#0b6e5c]" />
             <span>History &amp; Receipts</span>
@@ -334,14 +340,14 @@ export default function StudentPortalPage() {
               <label className="block text-xs font-medium text-slate-700">
                 Or Paste Payment Link / Token
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   placeholder="https://.../pay/... or token"
-                  className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0b6e5c] focus:outline-none"
+                  className="min-w-0 w-full flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0b6e5c] focus:outline-none"
                 />
-                <Button type="submit" variant="secondary" size="md">
+                <Button type="submit" variant="secondary" size="md" className="w-full sm:w-auto shrink-0">
                   Pay
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -350,10 +356,10 @@ export default function StudentPortalPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-6">
+        <Card className="min-w-0 lg:col-span-6">
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
                 <CardTitle>Ready to Pay Now</CardTitle>
                 <CardDescription>
                   Live open QR requests from approved campus vendors
@@ -361,7 +367,7 @@ export default function StudentPortalPage() {
               </div>
               <Link
                 href="/student/history"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
               >
                 <Receipt className="h-3.5 w-3.5 text-[#0b6e5c]" />
                 My Receipts
@@ -382,7 +388,7 @@ export default function StudentPortalPage() {
                 {data.openRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-slate-50/70"
+                    className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 truncate">
@@ -395,7 +401,7 @@ export default function StudentPortalPage() {
                         </span>
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex items-center justify-between gap-3 sm:shrink-0">
                       <span className="text-sm font-bold tabular-nums text-slate-950">
                         {formatMinorString(
                           req.displayAmountMinor,
@@ -406,7 +412,7 @@ export default function StudentPortalPage() {
                       {req.paymentRequests[0] && (
                         <Link
                           href={`/pay/${req.paymentRequests[0].token}`}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#0b6e5c] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#09594b]"
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#0b6e5c] px-4 py-2 text-xs font-semibold text-white hover:bg-[#09594b]"
                         >
                           Pay
                           <ArrowRight className="h-3 w-3" />

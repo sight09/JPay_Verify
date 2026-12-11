@@ -274,21 +274,21 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile / Tablet Compact Top Bar */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-md lg:hidden">
-        <Link href="/" className="flex items-center gap-2">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 px-3 backdrop-blur-md lg:hidden">
+        <Link href="/" className="flex items-center gap-2 min-w-0 shrink-0">
           <img
             src="/jpay-logo.png"
             alt="JPay Verify"
-            className="h-8 w-auto object-contain"
+            className="h-7 w-auto object-contain"
           />
         </Link>
-        <div className="flex items-center gap-2">
-          <StatusBadge status={paymentMode} />
+        <div className="flex items-center gap-1.5 min-w-0">
+          <StatusBadge status={paymentMode} className="text-[10px] px-2 py-0.5" />
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
-            className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
+            className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -382,11 +382,11 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Wrapper (extra bottom padding on mobile for bottom nav) */}
       <div
         className={cn(
-          'flex min-h-screen flex-col pb-20 lg:pb-0 transition-all duration-200 ease-out',
+          'flex min-h-screen min-w-0 flex-col overflow-x-clip pb-20 lg:pb-0 transition-all duration-200 ease-out',
           collapsed ? 'lg:pl-[78px]' : 'lg:pl-64'
         )}
       >
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-3.5 py-4 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
 
